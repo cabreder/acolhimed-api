@@ -72,6 +72,7 @@ public class SecurityConfig {
 			.requestMatchers(HttpMethod.PUT, "/medicos").hasAuthority("medico")
 
 			// Chat privado da consulta
+            .requestMatchers(HttpMethod.PATCH, "/consultas/*/chat/lidas").hasAnyAuthority("paciente", "medico")
 			.requestMatchers(HttpMethod.GET, "/consultas/*/chat").hasAnyAuthority("paciente", "medico")
 			.requestMatchers(HttpMethod.POST, "/consultas/*/chat").hasAnyAuthority("paciente", "medico")
 

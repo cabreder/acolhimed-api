@@ -28,6 +28,9 @@ public class MensagemChat {
     @Column(nullable = false, updatable = false)
     private Instant enviadaEm;
 
+    // Nulo enquanto o destinatario nao abriu a conversa.
+    private Instant lidaEm;
+
     public MensagemChat(Consulta consulta, Usuario remetente, String texto) {
         this.consulta = consulta;
         this.remetente = remetente;

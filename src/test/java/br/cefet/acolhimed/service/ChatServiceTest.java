@@ -79,4 +79,31 @@ class ChatServiceTest {
                 () -> chat.enviar("consulta", "paciente", "a".repeat(2001))).getStatusCode());
         verifyNoInteractions(mensagens);
     }
+    @Test void bloqueiaConfirmacaoDeTerceiro() {
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
+                () -> chat.marcarLidas("consulta", "terceiro", 1L)).getStatusCode());
+        verifyNoInteractions(mensagens);
+    }
+
+    @Test void rejeitaCursorQueNaoPertenceAConsulta() {
+        when(mensagens.existsByConsultaIdAndId("consulta", 99L)).thenReturn(false);
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
+                () -> chat.marcarLidas("consulta", "paciente", 99L)).getStatusCode());
+        verify(mensagens, never()).marcarLidas(anyString(), anyString(), anyLong(), any());
+    }
+
+    @Test void confirmaSomenteMensagensRecebidasAteCursorValidado() {
+        when(mensagens.existsByConsultaIdAndId("consulta", 2L)).thenReturn(true);
+        chat.marcarLidas("consulta", "paciente", 2L);
+        verify(mensagens).marcarLidas(eq("consulta"), eq("paciente"), eq(2L), any(java.time.Instant.class));
+    }
+
+    @Test void retornaConfirmacaoMesmoSemMensagensNovas() {
+        when(mensagens.findByConsultaIdAndIdGreaterThanOrderByIdAsc(eq("consulta"), eq(2L), any()))
+                .thenReturn(List.of());
+        when(mensagens.ultimaMinhaLida("consulta", "paciente")).thenReturn(1L);
+        var h = chat.listar("consulta", "paciente", null, 2L);
+        assertEquals(1L, h.ultimaMinhaLida().longValue());
+        assertTrue(h.mensagens().isEmpty());
+    }
 }

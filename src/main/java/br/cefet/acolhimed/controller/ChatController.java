@@ -23,6 +23,13 @@ public class ChatController {
                 .body(chat.listar(consultaId, principal.getName(), antes, depois));
     }
 
+    @PatchMapping("/lidas")
+    public ResponseEntity<Void> marcarLidas(@PathVariable String consultaId,
+            @Valid @RequestBody ChatDTO.Leitura leitura, Principal principal) {
+        chat.marcarLidas(consultaId, principal.getName(), leitura.ateId());
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping
     public ResponseEntity<ChatDTO.Mensagem> enviar(@PathVariable String consultaId,
             @Valid @RequestBody ChatDTO.Envio envio, Principal principal) {

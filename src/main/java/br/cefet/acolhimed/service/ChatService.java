@@ -1,5 +1,6 @@
 package br.cefet.acolhimed.service;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -46,7 +47,8 @@ public class ChatService {
         List<MensagemChat> lote = new ArrayList<>(registros.subList(0, Math.min(LIMITE, registros.size())));
         if (depois == null) Collections.reverse(lote);
         return new ChatDTO.Historico(interlocutor, podeEnviar(consulta),
-                lote.stream().map(m -> dto(m, usuarioId)).toList(), mais);
+                lote.stream().map(m -> dto(m, usuarioId)).toList(), mais,
+                mensagens.ultimaMinhaLida(consultaId, usuarioId));
     }
 
     @Transactional
@@ -60,6 +62,16 @@ public class ChatService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mensagem invalida.");
         }
         return dto(mensagens.saveAndFlush(new MensagemChat(consulta, remetente, texto.strip())), usuarioId);
+    }
+
+    @Transactional
+    public void marcarLidas(String consultaId, String usuarioId, Long ateId) {
+        Consulta consulta = consultas.buscarParaEnvioChat(consultaId).orElseThrow(ChatService::naoEncontrada);
+        participante(consulta, usuarioId);
+        if (ateId == null || ateId <= 0 || !mensagens.existsByConsultaIdAndId(consultaId, ateId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cursor de leitura invalido.");
+        }
+        mensagens.marcarLidas(consultaId, usuarioId, ateId, Instant.now());
     }
 
     private Usuario participante(Consulta consulta, String usuarioId) {
@@ -79,6 +91,6 @@ public class ChatService {
 
     private static ChatDTO.Mensagem dto(MensagemChat mensagem, String usuarioId) {
         return new ChatDTO.Mensagem(mensagem.getId(), mensagem.getTexto(), mensagem.getEnviadaEm(),
-                usuarioId.equals(mensagem.getRemetente().getId()));
+                usuarioId.equals(mensagem.getRemetente().getId()), mensagem.getLidaEm() != null);
     }
 }
